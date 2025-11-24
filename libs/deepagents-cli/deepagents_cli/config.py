@@ -309,26 +309,48 @@ def create_model() -> BaseChatModel:
         from langchain_openai import ChatOpenAI
 
         model_name = os.environ.get("OPENAI_MODEL", "gpt-5-mini")
-        console.print(f"[dim]Using OpenAI model: {model_name}[/dim]")
-        return ChatOpenAI(
-            model=model_name,
-        )
+        base_url = os.environ.get("OPENAI_BASE_URL")
+        
+        if base_url:
+            console.print(f"[dim]Using OpenAI model: {model_name} via {base_url}[/dim]")
+        else:
+            console.print(f"[dim]Using OpenAI model: {model_name}[/dim]")
+        
+        kwargs = {"model": model_name}
+        if base_url:
+            kwargs["base_url"] = base_url
+        
+        return ChatOpenAI(**kwargs)
     if settings.has_anthropic:
         from langchain_anthropic import ChatAnthropic
 
         model_name = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929")
-        console.print(f"[dim]Using Anthropic model: {model_name}[/dim]")
-        return ChatAnthropic(
-            model_name=model_name,
+        base_url = os.environ.get("ANTHROPIC_BASE_URL")
+        
+        if base_url:
+            console.print(f"[dim]Using Anthropic model: {model_name} via {base_url}[/dim]")
+        else:
+            console.print(f"[dim]Using Anthropic model: {model_name}[/dim]")
+        
+        kwargs = {
+            "model_name": model_name,
             # The attribute exists, but it has a Pydantic alias which
             # causes issues in IDEs/type checkers.
-            max_tokens=20_000,  # type: ignore[arg-type]
-        )
+            "max_tokens": 20_000,  # type: ignore[arg-type]
+        }
+        if base_url:
+            kwargs["base_url"] = base_url
+        
+        return ChatAnthropic(**kwargs)
     console.print("[bold red]Error:[/bold red] No API key configured.")
     console.print("\nPlease set one of the following environment variables:")
     console.print("  - OPENAI_API_KEY     (for OpenAI models like gpt-5-mini)")
     console.print("  - ANTHROPIC_API_KEY  (for Claude models)")
+    console.print("\nOptional environment variables for custom model gateways:")
+    console.print("  - OPENAI_BASE_URL    (custom OpenAI-compatible API endpoint)")
+    console.print("  - ANTHROPIC_BASE_URL (custom Anthropic-compatible API endpoint)")
     console.print("\nExample:")
     console.print("  export OPENAI_API_KEY=your_api_key_here")
+    console.print("  export OPENAI_BASE_URL=http://localhost:4000  # For LiteLLM or other gateways")
     console.print("\nOr add it to your .env file.")
     sys.exit(1)
